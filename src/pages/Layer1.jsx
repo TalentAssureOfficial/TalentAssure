@@ -1,0 +1,117 @@
+import { useState } from "react";
+import "../styles/TestEngine.css";
+
+const QUESTIONS = new Array(15).fill(0).map((_, i) => ({
+  q: `Foundation Question ${i + 1}`,
+  options: ["Option A", "Option B", "Option C", "Option D"],
+  correct: 0, // demo correct answer
+}));
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+export default function Layer1({ timeLeft, onFinish, onFail }) {
+  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const [wrongCount, setWrongCount] = useState(0);
+
+  const saveAnswer = () => {
+    if (selected !== QUESTIONS[index].correct) {
+      const newWrong = wrongCount + 1;
+      setWrongCount(newWrong);
+
+      if (newWrong >= 6) {
+        alert(
+          "💡 Don’t worry!\n\n" +
+          "You’re very close to being job-ready.\n" +
+          "Right now your basics need a little polish.\n\n" +
+          "Revise fundamentals and come back stronger 💪"
+        );
+        onFail(); // auto submit
+        return;
+      }
+    }
+    setSaved(true);
+  };
+
+  const goNext = () => {
+    if (!saved) return;
+
+    if (index + 1 === QUESTIONS.length) {
+      onFinish();
+    } else {
+      setIndex(index + 1);
+      setSelected(null);
+      setSaved(false);
+    }
+  };
+
+  const goPrev = () => {
+    if (index === 0) return;
+    setIndex(index - 1);
+    setSelected(null);
+    setSaved(false);
+  };
+
+  return (
+    <div className="ta-test-root">
+      <div className="ta-container">
+
+        {/* HEADER */}
+        <div className="ta-header">
+          <span className="ta-layer-title">Foundation Layer</span>
+          <div className="ta-timer-box">{formatTime(timeLeft)}</div>
+        </div>
+
+        {/* QUESTION CARD */}
+        <div className="ta-question-card">
+          <div className="ta-question">
+            {QUESTIONS[index].q}
+          </div>
+
+          {QUESTIONS[index].options.map((op, i) => (
+            <div
+              key={i}
+              className={`ta-option ${selected === i ? "selected" : ""}`}
+              onClick={() => {
+                setSelected(i);
+                setSaved(false);
+              }}
+            >
+              <span className="ta-radio">
+                {selected === i && <span className="ta-radio-dot" />}
+              </span>
+              <span className="ta-option-text">{op}</span>
+            </div>
+          ))}
+
+         
+        </div>
+
+        {/* NAVIGATION */}
+        <div className="ta-nav">
+          <button onClick={goPrev} disabled={index === 0}>
+            ⬅ Prev
+          </button>
+
+          <button
+            className="save-btn"
+            disabled={selected === null}
+            onClick={saveAnswer}
+          >
+            💾 Save
+          </button>
+
+          <button onClick={goNext} disabled={!saved}>
+            Next ➡
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}

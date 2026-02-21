@@ -1,0 +1,73 @@
+/* layout */
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0b0f19;
+  color: #e5e7eb;
+}
+
+.app-content {
+  flex: 1;
+  padding: 30px;
+}
+
+/* header */
+.header {
+  background: #020617;
+  padding: 14px 24px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #1f2937;
+}
+
+/* footer */
+.footer {
+  background: #020617;
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+  border-top: 1px solid #1f2937;
+}
+
+/* cards */
+.card {
+  background: #020617;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  padding: 24px;
+  max-width: 900px;
+  margin: auto;
+}
+
+/* buttons */
+button {
+  background: #2563eb;
+  color: white;
+  padding: 12px 22px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #374151;
+}
+
+/* grid */
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* timer */
+.timer {
+  position: fixed;
+  top: 70px;
+  right: 30px;
+  background: #020617;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #1f2937;
+}

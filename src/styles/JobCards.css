@@ -1,0 +1,72 @@
+.jobs-page {
+  min-height: 100vh;
+  background: #0b0b0b;
+  color: white;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.jobs-page h1 {
+  font-size: 32px;
+  margin-bottom: 40px;
+}
+
+.jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 30px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+
+.job-card {
+  background: linear-gradient(145deg, #111, #1c1c1c);
+  border-radius: 18px;
+  padding: 28px;
+  width: 320px;
+  color: white;
+  box-shadow: 0 10px 30px rgba(255, 215, 0, 0.15);
+  transition: transform 0.3s ease;
+}
+
+.job-card:hover {
+  transform: translateY(-6px);
+}
+
+.job-card h2 {
+  color: gold;
+  margin-bottom: 12px;
+}
+
+.skills-label {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 10px;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  justify-content: center;
+}
+
+.skills span {
+  background: #222;
+  border: 1px solid gold;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.start-btn {
+  width: 100%;
+  padding: 10px;
+  background: rgb(119, 105, 27);
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}

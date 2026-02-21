@@ -1,0 +1,56 @@
+.dashboard-container {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b0b;
+  color: white;
+  text-align: center;
+}
+
+.dashboard-title {
+  font-size: 36px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.dashboard-subtitle {
+  color: #cfcfcf;
+  margin-bottom: 40px;
+  font-size: 16px;
+}
+
+.test-card {
+  width: 340px;
+  padding: 30px;
+  background: linear-gradient(135deg, #111, #1a1a1a);
+  border-radius: 16px;
+  text-decoration: none;
+  color: white;
+  border: 1px solid #2a2a2a;
+  transition: all 0.3s ease;
+}
+
+.test-card h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+  color: gold;
+}
+
+.test-card p {
+  font-size: 14px;
+  color: #ddd;
+  margin-bottom: 20px;
+}
+
+.test-cta {
+  font-weight: bold;
+  color: gold;
+  letter-spacing: 0.5px;
+}
+
+.test-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 10px 30px rgba(255, 215, 0, 0.15);
+}

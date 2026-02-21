@@ -1,0 +1,60 @@
+.js-root {
+  min-height: 100vh;
+  background: #000;
+  color: #fff;
+  padding: 30px;
+}
+
+.js-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.js-body {
+  display: flex;
+  gap: 20px;
+}
+
+.js-left, .js-right {
+  width: 50%;
+  background: #111;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.js-question {
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+
+.js-left button {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+  background: #1a1a1a;
+  color: white;
+  border: 1px solid #333;
+}
+
+.js-right img {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.js-execution textarea {
+  width: 100%;
+  min-height: 80px;
+  margin-bottom: 15px;
+  background: #111;
+  color: white;
+  border: 1px solid #333;
+  padding: 10px;
+}
+
+.js-execution button {
+  background: gold;
+  padding: 12px 20px;
+  border: none;
+  font-weight: bold;
+}

@@ -1,8 +1,10 @@
+// src/firebase.js
+
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
-// Your web app's Firebase configuration
+// 🔐 Tumhara Firebase config (ye bilkul sahi hai)
 const firebaseConfig = {
   apiKey: "AIzaSyDp5W7vN1xAAQcSl8QU4X7dX2GgkItpne8",
   authDomain: "talentassure.firebaseapp.com",
@@ -12,11 +14,12 @@ const firebaseConfig = {
   appId: "1:456365037308:web:ac1bec2e54efeafb4b6979",
 };
 
-// Initialize Firebase
+// 🔥 Firebase init
 const app = initializeApp(firebaseConfig);
 
-// Firestore
+// 🔑 AUTH EXPORT (MOST IMPORTANT LINE)
 export const db = getFirestore(app);
-
-// Auth (future signup/login ke liye)
 export const auth = getAuth(app);
+
+// optional (future use)
+export default app;

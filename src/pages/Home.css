@@ -1,0 +1,36 @@
+.home {
+  min-height: calc(100vh - 120px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f4f4f4;
+}
+
+.home-content {
+  text-align: center;
+}
+
+.home-content h1 {
+  font-size: 36px;
+  font-weight: 800;
+  color: #000;
+}
+
+.home-content p {
+  font-size: 16px;
+  margin: 12px 0 30px;
+  color: #444;
+}
+
+.cta-btn {
+  background: #f5c518;
+  color: black;
+  padding: 12px 22px;
+  font-weight: bold;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.cta-btn:hover {
+  background: #e0b200;
+}
