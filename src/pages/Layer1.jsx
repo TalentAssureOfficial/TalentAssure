@@ -18,6 +18,7 @@ export default function Layer1({ timeLeft, onFinish, onFail }) {
   const [selected, setSelected] = useState(null);
   const [saved, setSaved] = useState(false);
   const [wrongCount, setWrongCount] = useState(0);
+  const [answers, setAnswers] = useState({});
 
   const saveAnswer = () => {
     if (selected !== QUESTIONS[index].correct) {
@@ -35,25 +36,32 @@ export default function Layer1({ timeLeft, onFinish, onFail }) {
         return;
       }
     }
-    setSaved(true);
+    setAnswers(prev => ({
+  ...prev,
+  [index]: selected
+}));
+
+setSaved(true);
   };
 
   const goNext = () => {
-    if (!saved) return;
+  if (!saved) return;
 
-    if (index + 1 === QUESTIONS.length) {
-      onFinish();
-    } else {
-      setIndex(index + 1);
-      setSelected(null);
-      setSaved(false);
-    }
-  };
+  if (index + 1 === QUESTIONS.length) {
+    onFinish(answers); // 🔥 correct
+  } else {
+    setIndex(index + 1);
+    const nextAnswer = answers[index + 1];
+    setSelected(nextAnswer ?? null);
+    setSaved(false);
+  }
+};
 
   const goPrev = () => {
     if (index === 0) return;
     setIndex(index - 1);
-    setSelected(null);
+  const prevAnswer = answers[index - 1];
+setSelected(prevAnswer ?? null);
     setSaved(false);
   };
 

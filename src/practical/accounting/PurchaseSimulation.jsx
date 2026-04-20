@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "../../styles/practical.css";
 
 /* 🔥 FIREBASE + ENGINE */
@@ -66,15 +67,16 @@ const LS_KEY = "TA_ACTIVE_SESSION";
 /* =======================
    ⏱ CONFIG
 ======================= */
-const PART_A_TOTAL_QUESTIONS = 15;
-const PART_A_TOTAL_TIME = 25 * 60; // 25 minutes
-const PER_QUESTION_TIME = 100; // 1 min 40 sec
+const PART_A_TOTAL_QUESTIONS = 10;
+const PART_A_TOTAL_TIME = 20 * 60; // 20 minutes
+const PER_QUESTION_TIME = 120; // 2 minutes per question
 const PART_B_TOTAL_TIME = 20 * 60;
 
 /* =======================
    🧠 MAIN ENGINE
 ======================= */
-export default function PurchaseSimulation() {
+export default function PurchaseSimulation({ onFinish }) {
+  const navigate = useNavigate();
   const [phase, setPhase] = useState("A");
   const [index, setIndex] = useState(0);
 
@@ -89,11 +91,21 @@ export default function PurchaseSimulation() {
 const [purchaseData, setPurchaseData] = useState(EMPTY_PURCHASE);
 const [viewMode, setViewMode] = useState(false);
 
-  
-
-  const [questionImage, setQuestionImage] = useState(
-  "https://placehold.co/300x200?text=Find+Mismatch"
-);
+  // 🔥 OPTIONS TEXT (ADD THIS)
+const QUESTIONS = [
+  {
+    image: "https://placehold.co/300x200?text=GST+Error",
+    options: ["GST mistake", "Wrong rate", "Wrong qty", "Missing tax"]
+  },
+  {
+    image: "https://placehold.co/300x200?text=Total+Mismatch",
+    options: ["Total mismatch", "Wrong discount", "GST error", "Wrong entry"]
+  },
+  {
+    image: "https://placehold.co/300x200?text=Wrong+Entry",
+    options: ["Wrong entry", "Duplicate entry", "Missing item", "Wrong GST"]
+  }
+];
 
 
   const [showSaved, setShowSaved] = useState(false);
@@ -232,53 +244,88 @@ useEffect(() => {
   /* =======================
      🔁 MOVE NEXT
   ======================= */
-  const moveNext = () => {
-    setSelectedOption(null);
-    setReason("");
-    setDocType("");
-    setPurchaseData(EMPTY_PURCHASE);
-setViewMode(false);
+ const moveNext = () => {
+  setSelectedOption(null);
+  setReason("");
+  setDocType("");
+  setPurchaseData(EMPTY_PURCHASE);
+  setViewMode(false);
 
-
-    if (phase === "A") {
-      if (
-        index + 1 >= PART_A_TOTAL_QUESTIONS ||
-        partATimeLeft === 0
-      ) {
-        setPhase("B");
-        setIndex(0);
-        setTimeLeft(PER_QUESTION_TIME);
-        return;
-      }
-
-      setIndex((i) => i + 1);
+  // 🔴 PART A
+  if (phase === "A") {
+    if (
+      index + 1 >= PART_A_TOTAL_QUESTIONS ||
+      partATimeLeft === 0
+    ) {
+      setPhase("B");
+      setIndex(0);
       setTimeLeft(PER_QUESTION_TIME);
       return;
     }
 
     setIndex((i) => i + 1);
     setTimeLeft(PER_QUESTION_TIME);
-  };
+    return;
+  }
+
+  // 🔴 PART B (👉 YAHI ADD KARNA THA)
+  if (phase === "B") {
+
+    if (index + 1 >= 4) {
+      // 🔥 Part B complete
+      handleFinalSubmit();
+      return;
+    }
+
+    setIndex((i) => i + 1);
+    setTimeLeft(PER_QUESTION_TIME);
+    return;
+  }
+};
 
   /* =======================
      💾 SAVE ANSWER
   ======================= */
   const saveAnswer = () => {
     // 🔴 Correction mandatory
+    if (phase === "A" && selectedOption === null) {
+  alert("Option select karo");
+  return;
+}
     if (phase === "A" && !reason.trim()) {
       alert("Image/document me jo galti hai aur uska correction likhna zaroori hai");
       return;
     }
+// 🔴 PART B VALIDATION
+if (phase === "B") {
+  if (!docType) {
+    alert("Document select karo");
+    return;
+  }
 
-    setAnswers((a) => ({
+  if (!purchaseData || Object.keys(purchaseData).length === 0) {
+    alert("Document fill karo properly");
+    return;
+  }
+}
+   setAnswers((a) => ({
   ...a,
-  [`${phase}-${index}`]: {
-    selectedOption,
-    reason,
-    docType,
-    purchaseData,
-    ts: Date.now(),
-  },
+  [`${phase}-${index}`]: phase === "A"
+    ? {
+        type: "OBSERVATION",   // 🔥 NEW
+        selectedOption,
+       selectedText: QUESTIONS[index % QUESTIONS.length].options[selectedOption],
+question: `Observation Question ${index + 1}`,
+        reason,
+        ts: Date.now(),
+      }
+    : {
+        type: "PRACTICAL",     // 🔥 NEW
+        docType,
+        data: purchaseData,
+        question: `Practical ${docType}`,
+        ts: Date.now(),
+      },
 }));
 
 
@@ -299,31 +346,22 @@ setBehaviourLog((p) => ({
   /* =======================
      🔥 FINAL SUBMIT
   ======================= */
- const handleFinalSubmit = async () => {
+const handleFinalSubmit = () => {
 
-  const evaluation = evaluateAttempt({
-    answers,
-    behaviour: { ...behaviourLog, tabSwitchCount },
-    questions: [],
-  });
+  const result = {
+    partA: Object.fromEntries(
+      Object.entries(answers).filter(([k]) => k.startsWith("A"))
+    ),
+    partB: Object.fromEntries(
+      Object.entries(answers).filter(([k]) => k.startsWith("B"))
+    )
+  };
 
-  await saveAttempt({
-    testId,
-    startTime,
-    endTime: new Date().toISOString(),
-    answers,
-    behaviourLog,
-    tabSwitchCount,
-    evaluation,
-  });
+  console.log("🔥 PRACTICAL DATA:", result);
 
-  // ✅ CLEAR ALL TEST SESSION STORAGE
-  localStorage.removeItem("TA_ACTIVE_SESSION");   // practical session
-  localStorage.removeItem("TA_ENGINE_STATE");    // engine stage
-  localStorage.removeItem("TA_ENGINE_STAGE");    // safety old key
+  localStorage.removeItem("TA_ACTIVE_SESSION");
 
-  setEndTime(new Date().toISOString());
-  setIsSubmitted(true);
+  onFinish(result); // 🔥 MOST IMPORTANT LINE
 };
 
   /* =======================
@@ -382,15 +420,15 @@ if (isSubmitted) {
             <>
               <div className="reason-label">Select Option</div>
 
-              {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className={`option-row ${selectedOption === i ? "selected" : ""}`}
-                  onClick={() => setSelectedOption(i)}
-                >
-                  Option {i + 1}
-                </div>
-              ))}
+             {[0, 1, 2, 3].map((i) => (
+  <div
+    key={i}
+    className={`option-row ${selectedOption === i ? "selected" : ""}`}
+    onClick={() => setSelectedOption(i)}
+  >
+    {QUESTIONS[index % QUESTIONS.length].options[i]}
+  </div>
+))}
 
               {selectedOption !== null && (
                 <>
@@ -415,6 +453,9 @@ if (isSubmitted) {
 
        {phase === "B" && (
   <>
+  <div className="reason-label">
+  Select document and complete it properly
+</div>
     <select
       className="dropdown"
       value={docType}
@@ -452,12 +493,13 @@ if (isSubmitted) {
 
     </select>
 
-    {docType && (
-      <button className="save-btn" onClick={saveAnswer}>
-        Save & Next
-      </button>
-    )}
-
+   <button
+  className="save-btn"
+  disabled={!docType}
+  onClick={saveAnswer}
+>
+  Save & Next
+</button>
     <button
       className="submit-btn"
       onClick={() => setShowSubmitConfirm(true)}
@@ -483,10 +525,10 @@ if (isSubmitted) {
           {phase === "A" ? (
             <div className="image-box">
               <img
-                src={questionImage}
-                alt="mismatch"
-                style={{ width: "100%", border: "1px solid #ccc" }}
-              />
+  src={QUESTIONS[index % QUESTIONS.length].image}
+  alt="mismatch"
+  style={{ width: "100%", border: "1px solid #ccc" }}
+/>
               <p>Image me jo galti hai identify karo</p>
             </div>
           ) : (

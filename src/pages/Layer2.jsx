@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-
 import "../styles/TestEngine.css";
 
 const QUESTIONS = new Array(10).fill(0).map((_, i) => ({
-  q: `Intermediate Job Knowledge Question ${i + 1}`,
+  questionText: `Intermediate Job Knowledge Question ${i + 1}`,
   options: ["Option A", "Option B", "Option C", "Option D"],
+  correctAnswer: 0
 }));
 
 export default function Layer2({ timeLeft, onFinish, onFail }) {
@@ -13,38 +13,44 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
   const [selected, setSelected] = useState(null);
   const [reason, setReason] = useState("");
   const [answers, setAnswers] = useState({});
+  const [saved, setSaved] = useState(false);
+
   const reasonCount =
-  Object.values(answers).filter(a => a?.reason?.length > 5).length;
-
-
+    Object.values(answers).filter(a => a?.reason?.length > 5).length;
 
   const LS_KEY = "TA_LAYER2_STATE";
 
-useEffect(() => {
-  const payload = {
-    index,
-    selected,
-    reason,
-    answers
-  };
-  localStorage.setItem(LS_KEY, JSON.stringify(payload));
-}, [index, selected, reason, answers]);
-
-useEffect(() => {
-  const saved = localStorage.getItem(LS_KEY);
-  if (!saved) return;
-
-  const data = JSON.parse(saved);
-  setIndex(data.index || 0);
-  setSelected(data.selected || null);
-  setReason(data.reason || "");
-  setAnswers(data.answers || {});
-}, []);
+  /* =======================
+     💾 SAVE SESSION
+  ======================= */
+  useEffect(() => {
+    const payload = { index, selected, reason, answers };
+    localStorage.setItem(LS_KEY, JSON.stringify(payload));
+  }, [index, selected, reason, answers]);
 
   /* =======================
-      SAVE / UPDATE ANSWER
+     🔄 RESTORE SESSION
+  ======================= */
+  useEffect(() => {
+    const saved = localStorage.getItem(LS_KEY);
+    if (!saved) return;
+
+    const data = JSON.parse(saved);
+    setIndex(data.index || 0);
+    setSelected(data.selected ?? null);
+    setReason(data.reason || "");
+    setAnswers(data.answers || {});
+  }, []);
+
+  /* =======================
+      SAVE ANSWER
   ======================= */
   const saveAnswer = () => {
+    if (selected === null) {
+      alert("Option select karo");
+      return;
+    }
+
     if (!reason.trim()) {
       alert("Reason likhna compulsory hai");
       return;
@@ -53,12 +59,14 @@ useEffect(() => {
     setAnswers(prev => ({
       ...prev,
       [index]: {
-        selected,
+        selectedOption: selected,
+        selectedText: QUESTIONS[index].options[selected],
+        question: QUESTIONS[index].questionText,
         reason: reason.trim()
       }
     }));
 
-    
+    setSaved(true);
   };
 
   /* =======================
@@ -72,57 +80,65 @@ useEffect(() => {
 
     const prev = answers[prevIndex];
     if (prev) {
-      setSelected(prev.selected);
+      setSelected(prev.selectedOption);
       setReason(prev.reason);
+      setSaved(true);
     } else {
       setSelected(null);
       setReason("");
+      setSaved(false);
     }
   };
 
   /* =======================
           NEXT
   ======================= */
- const goNext = () => {
+  const goNext = () => {
 
-  // 🔥 Auto-save current answer before moving
-  if (selected !== null && reason.trim()) {
-    setAnswers(prev => ({
-      ...prev,
+    if (!saved) {
+      alert("Pehle Save karo");
+      return;
+    }
+
+    // last question
+   if (index + 1 === QUESTIONS.length) {
+
+  if (reasonCount >= 6) {
+
+    const finalAnswers = {
+      ...answers,
       [index]: {
-        selected,
+        selectedOption: selected,
+        selectedText: QUESTIONS[index].options[selected],
+        question: QUESTIONS[index].questionText,
         reason: reason.trim()
       }
-    }));
-  }
+    };
 
-  // last question
-  if (index + 1 === QUESTIONS.length) {
+    localStorage.removeItem("TA_LAYER2_STATE");
 
-
-    if (reasonCount >= 6) {
-      localStorage.removeItem("TA_LAYER2_STATE");
-onFinish(answers);  // 👉 BreakScreen → Part A
-    } else {
-      alert("Minimum 6 questions me reason likhna compulsory hai");
-      onFail();           // 👉 Dashboard
+    onFinish(finalAnswers); // 🔥 FIXED
+      } else {
+        alert("Minimum 6 questions me reason likhna compulsory hai");
+        onFail();
+      }
+      return;
     }
-    return;
-  }
 
-  const nextIndex = index + 1;
-  setIndex(nextIndex);
+    const nextIndex = index + 1;
+    setIndex(nextIndex);
 
-  const next = answers[nextIndex];
-  if (next) {
-    setSelected(next.selected);
-    setReason(next.reason);
-  } else {
-    setSelected(null);
-    setReason("");
-  }
-};
-
+    const next = answers[nextIndex];
+    if (next) {
+      setSelected(next.selectedOption);
+      setReason(next.reason);
+      setSaved(true);
+    } else {
+      setSelected(null);
+      setReason("");
+      setSaved(false);
+    }
+  };
 
   return (
     <div className="ta-test-root">
@@ -130,25 +146,29 @@ onFinish(answers);  // 👉 BreakScreen → Part A
 
         {/* HEADER */}
         <div className="ta-header">
-  <span>Intermediate Layer</span>
+          <span>Intermediate Layer</span>
 
-  <div className="ta-timer-box">
-    {Math.floor(timeLeft / 60)}:
-    {String(timeLeft % 60).padStart(2, "0")}
-  </div>
+          <div className="ta-timer-box">
+            {Math.floor(timeLeft / 60)}:
+            {String(timeLeft % 60).padStart(2, "0")}
+          </div>
 
-  <div>Reasons Written: {reasonCount}/6</div>
-</div>
+          <div>Reasons Written: {reasonCount}/6</div>
+        </div>
+
         {/* QUESTION */}
         <div className="ta-question-card">
 
-          <h3>{QUESTIONS[index].q}</h3>
+          <h3>{QUESTIONS[index].questionText}</h3>
 
           {QUESTIONS[index].options.map((op, i) => (
             <div
               key={i}
               className={`ta-option ${selected === i ? "selected" : ""}`}
-              onClick={() => setSelected(i)}
+              onClick={() => {
+                setSelected(i);
+                setSaved(false);
+              }}
             >
               {op}
             </div>
@@ -162,7 +182,7 @@ onFinish(answers);  // 👉 BreakScreen → Part A
 
         </div>
 
-        {/* NAV BAR */}
+        {/* NAV */}
         <div className="ta-nav-row">
 
           <button onClick={goPrev}>⬅ Prev</button>

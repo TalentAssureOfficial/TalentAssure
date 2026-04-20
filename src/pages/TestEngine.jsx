@@ -6,10 +6,6 @@ import { saveAttempt } from "../firebase/attemptService";
 import { useNavigate } from "react-router-dom";
 import BreakScreen from "../pages/BreakScreen";
 
-
-
-
-const ENGINE_KEY = "TA_ENGINE_STATE";
 const STAGE = {
   READ: "read",
   L1: "l1",
@@ -23,49 +19,15 @@ const STAGE = {
 export default function TestEngine() {
   const navigate = useNavigate();
 
-
-
   const [stage, setStage] = useState(STAGE.READ);
-// 🔁 Restore Engine Stage
-// 🔁 Restore Engine State
-
-
-
-
-useEffect(() => {
-  const freshStart = sessionStorage.getItem("TA_FRESH_START");
-
-  if (freshStart === "YES") {
-    localStorage.removeItem(ENGINE_KEY);
-    sessionStorage.removeItem("TA_FRESH_START");
-    setStage(STAGE.READ);
-    return;
-  }
-
-  const saved = localStorage.getItem(ENGINE_KEY);
-
-  if (!saved) {
-    setStage(STAGE.READ);
-    return;
-  }
-
-  const parsed = JSON.parse(saved);
-  setStage(parsed.stage || STAGE.READ);
-}, []);
-
-
-
-
-
-
-
-
   const [timeLeft, setTimeLeft] = useState(0);
-
-  // 🔥 TAB WARNING STATE (GLOBAL)
   const [tabWarnings, setTabWarnings] = useState(0);
-
-
+  const [finalData, setFinalData] = useState({
+  layer1: null,
+  layer2: null,
+  partA: null,
+  partB: null,
+});
 
   // ⏱ TIMER
   useEffect(() => {
@@ -73,24 +35,6 @@ useEffect(() => {
     const t = setInterval(() => setTimeLeft((s) => s - 1), 1000);
     return () => clearInterval(t);
   }, [timeLeft]);
-
-
-// 💾 Save Engine State
-useEffect(() => {
-  const engineState = {
-    stage,
-    timeLeft
-  };
-
-  localStorage.setItem(ENGINE_KEY, JSON.stringify(engineState));
-}, [stage, timeLeft]);
-
-
-useEffect(() => {
-  if (stage === STAGE.DONE) {
-    localStorage.removeItem(ENGINE_KEY);
-  }
-}, [stage]);
 
   // 🔁 AUTO STAGE SWITCH
   useEffect(() => {
@@ -110,7 +54,7 @@ useEffect(() => {
     }
   }, [timeLeft, stage]);
 
-  // 🚨 GLOBAL TAB / VISIBILITY WARNING (ALL LAYERS)
+  // 🚨 TAB SWITCH WARNING
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden) {
@@ -133,10 +77,7 @@ useEffect(() => {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () =>
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
   // ================= UI =================
@@ -150,29 +91,36 @@ useEffect(() => {
           <li>Intermediate – 8 min</li>
           <li>Practical – Real Job Simulation</li>
         </ul>
+
         <button
-  onClick={() => {
-    sessionStorage.setItem("TA_FRESH_START", "YES");
-    localStorage.removeItem(ENGINE_KEY);
-    setStage(STAGE.L1);
-    setTimeLeft(10 * 60);
-  }}
->
-Start Test
-</button>
+          onClick={() => {
+            setStage(STAGE.L1);
+            setTimeLeft(10 * 60);
+          }}
+        >
+          Start Test
+        </button>
       </div>
     );
   }
 
-  if (stage === STAGE.L1)
-    return (
-      <Layer1
-        timeLeft={timeLeft}
-        onFinish={() => setTimeLeft(0)}
-        onFail={() => setStage(STAGE.DONE)}
-      />
-    );
+ if (stage === STAGE.L1)
+  return (
+    <Layer1
+      timeLeft={timeLeft}
+      onFinish={(data) => {
+        console.log("🔥 Layer1 Data:", data);
 
+        setFinalData(prev => ({
+          ...prev,
+          layer1: data
+        }));
+
+        setTimeLeft(0);
+      }}
+      onFail={() => setStage(STAGE.DONE)} // 🔥 ये रखना जरूरी है
+    />
+  );
   if (stage === STAGE.BREAK1)
     return (
       <div style={{ background: "#000", color: "#fff", padding: 40 }}>
@@ -180,46 +128,61 @@ Start Test
       </div>
     );
 
-if (stage === STAGE.L2)
-  return (
-    <Layer2
-      timeLeft={timeLeft}
-      onFinish={async (data) => {
+  if (stage === STAGE.L2)
+    return (
+      <Layer2
+        timeLeft={timeLeft}
+     onFinish={(data) => {
+  console.log("Layer2 finished:", data);
 
-        console.log("Layer2 finished:", data);
+  setFinalData(prev => ({
+    ...prev,
+    layer2: data
+  }));
 
-        await saveAttempt({
-          phase: "INTERMEDIATE",
-          answers: data,
-          createdAt: Date.now()
-        });
-
-        console.log("Intermediate saved to firestore");
-
-        setStage(STAGE.BREAK2);
-        setTimeLeft(3 * 60);
-      }}
-      onFail={() => {
-  localStorage.removeItem(ENGINE_KEY);   // ✅ ADD
-  alert("Good effort 👍 Practice more and try again");
-  navigate("/dashboard");
+  setStage(STAGE.BREAK2);
+  setTimeLeft(3 * 60);
 }}
-    />
-  );
-
+        onFail={() => {
+          alert("Good effort 👍 Practice more and try again");
+          navigate("/dashboard");
+        }}
+      />
+    );
 
   if (stage === STAGE.BREAK2)
+    return (
+      <BreakScreen
+        seconds={180}
+        onDone={() => setStage(STAGE.PRACTICAL)}
+      />
+    );
+
+if (stage === STAGE.PRACTICAL)
   return (
-    <BreakScreen
-      seconds={180}
-      onDone={() => setStage(STAGE.PRACTICAL)}
+    <PurchaseSimulation
+      onFinish={async (data) => {
+
+        console.log("🔥 PRACTICAL DATA:", data);
+
+        const fullData = {
+          ...finalData,
+          partA: data.partA,
+          partB: data.partB,
+          createdAt: Date.now(),
+          testId: "TA-" + Date.now()
+        };
+
+        console.log("🔥 FINAL DATA:", fullData);
+
+        await saveAttempt(fullData);
+
+        console.log("🔥 FULL TEST SAVED");
+
+        setStage(STAGE.DONE);
+      }}
     />
   );
-
-
-  if (stage === STAGE.PRACTICAL)
-    return <PurchaseSimulation onFinish={() => setStage(STAGE.DONE)} />;
-
 
   return (
     <div style={{ background: "#000", color: "#fff", padding: 40 }}>
