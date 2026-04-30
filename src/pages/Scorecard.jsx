@@ -1,47 +1,44 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 export default function Scorecard() {
   const { state } = useLocation();
-  const navigate = useNavigate();
 
-  if (!state) return <p>No result</p>;
+  if (!state) return <div>No Data</div>;
 
   return (
-    <div className="paper">
+    <div style={{ padding: "30px", background: "#0b0b0b", color: "white" }}>
 
-      <h2>🎯 Decision: {state.decision}</h2>
+      <h2>TalentAssure Candidate Evaluation Report</h2>
 
-      <p>📊 Rank Score: {state.rankScore}</p>
+      <h3 style={{ color: "lightgreen" }}>
+        ✔ {state.status}
+      </h3>
 
-      <h3>Breakdown</h3>
-      <p>Accuracy: {state.accuracy}%</p>
-      <p>Logic: {state.logic}%</p>
-      <p>Behaviour: {state.behaviour}%</p>
-      <h3>Risk Level: {state.risk}</h3>
-<h3>Stability: {state.stability}</h3>
-<h3>Confidence: {state.confidence}%</h3>
+      <h2>Score: {state.score} / 100</h2>
 
-      <h3>Insights</h3>
-      <ul>
-        {state.insights.map((i, idx) => (
-          <li key={idx}>{i}</li>
-        ))}
-      </ul>
+      {/* PERFORMANCE */}
+      <div style={{ marginTop: "20px" }}>
+        <p>Accuracy: {state.accuracy}%</p>
+        <progress value={state.accuracy} max="100" />
 
-      <h3>Mistakes</h3>
-      <ul>
-        {(state.mistakes || []).slice(0,5).map((m, i) => (
-          <li key={i}>{m}</li>
-        ))}
-      </ul>
+        <p>Logic: {state.logic}%</p>
+        <progress value={state.logic} max="100" />
 
-      {/* 🔥 CERTIFICATE BUTTON */}
-      <button
-        onClick={() => navigate("/certificate", { state })}
-        style={{ marginTop: "20px" }}
-      >
-        Download Certificate
-      </button>
+        <p>Confidence: {state.confidence}%</p>
+        <progress value={state.confidence} max="100" />
+      </div>
+
+      {/* PRACTICAL */}
+      <div style={{ marginTop: "20px" }}>
+        <h3>Practical Skills</h3>
+        <p>Score: {state.practicalScore}%</p>
+      </div>
+
+      {/* FINAL */}
+      <div style={{ marginTop: "30px" }}>
+        <h2>Final Verdict</h2>
+        <p>{state.status}</p>
+      </div>
 
     </div>
   );

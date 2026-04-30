@@ -1,11 +1,7 @@
 import { useState } from "react";
 import "../styles/TestEngine.css";
 
-const QUESTIONS = new Array(15).fill(0).map((_, i) => ({
-  q: `Foundation Question ${i + 1}`,
-  options: ["Option A", "Option B", "Option C", "Option D"],
-  correct: 0, // demo correct answer
-}));
+
 
 function formatTime(sec) {
   const m = Math.floor(sec / 60);
@@ -13,7 +9,8 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
-export default function Layer1({ timeLeft, onFinish, onFail }) {
+export default function Layer1({ questions, timeLeft, onFinish }) {
+    const QUESTIONS = questions; 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [saved, setSaved] = useState(false);
@@ -21,7 +18,10 @@ export default function Layer1({ timeLeft, onFinish, onFail }) {
   const [answers, setAnswers] = useState({});
 
   const saveAnswer = () => {
-    if (selected !== QUESTIONS[index].correct) {
+     console.log("QUESTION:", QUESTIONS[index]);     // 🔥 यहाँ
+  console.log("SELECTED:", selected);             // 🔥 यहाँ
+  console.log("CORRECT:", QUESTIONS[index]?.correctAnswerIndex);
+    if (selected !== QUESTIONS[index]?.correctAnswerIndex) {
       const newWrong = wrongCount + 1;
       setWrongCount(newWrong);
 
@@ -78,7 +78,7 @@ setSelected(prevAnswer ?? null);
         {/* QUESTION CARD */}
         <div className="ta-question-card">
           <div className="ta-question">
-            {QUESTIONS[index].q}
+            {QUESTIONS[index]?.question}
           </div>
 
           {QUESTIONS[index].options.map((op, i) => (

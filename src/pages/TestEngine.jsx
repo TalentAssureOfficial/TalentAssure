@@ -1,10 +1,20 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import Layer1 from "./Layer1";
 import Layer2 from "./Layer2";
 import PurchaseSimulation from "../practical/accounting/PurchaseSimulation";
 import { saveAttempt } from "../firebase/attemptService";
 import { useNavigate } from "react-router-dom";
 import BreakScreen from "../pages/BreakScreen";
+import { evaluateAttempt } from "../evaluation/evaluationEngine";
+import { getQuestions } from "../getQuestions";
+
+function getRandom(all, role, layer, count) {
+  return all
+    .filter(q => q.role === role && q.layer === layer)
+    .sort(() => 0.5 - Math.random())
+    .slice(0, count);
+}
 
 const STAGE = {
   READ: "read",
@@ -17,7 +27,14 @@ const STAGE = {
 };
 
 export default function TestEngine() {
+
+   const { state } = useLocation();          // 🔥 YAHAN ADD
+  const selectedRole = state?.role;         // 🔥 YAHAN ADD
+
+  console.log("🔥 TEST ENGINE ROLE:", selectedRole);
+  
   const navigate = useNavigate();
+  
 
   const [stage, setStage] = useState(STAGE.READ);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -28,8 +45,41 @@ export default function TestEngine() {
   partA: null,
   partB: null,
 });
+const [questions, setQuestions] = useState([]);
+
+// 🔥 YAHAN PASTE KAR
+useEffect(() => {
+  async function load() {
+    const all = await getQuestions();
+
+    if (!selectedRole) return;
+
+    const foundation = getRandom(all, selectedRole, "FOUNDATION", 15);
+    const intermediate = getRandom(all, selectedRole, "INTERMEDIATE", 10);
+    const partA = getRandom(all, selectedRole, "PART_A", 10);
+    const partB = getRandom(all, selectedRole, "PART_B", 5);
+
+    console.log("🔥 TEST GENERATED", {
+      foundation,
+      intermediate,
+      partA,
+      partB
+    });
+
+    setQuestions({
+      foundation,
+      intermediate,
+      partA,
+      partB
+    });
+  }
+
+  load();
+}, [selectedRole]);
+
 
   // ⏱ TIMER
+  
   useEffect(() => {
     if (timeLeft <= 0) return;
     const t = setInterval(() => setTimeLeft((s) => s - 1), 1000);
@@ -86,6 +136,10 @@ export default function TestEngine() {
     return (
       <div style={{ background: "#000", color: "#fff", padding: 40 }}>
         <h2>TalentAssure Skill Assessment</h2>
+        <h3>Select Role</h3>
+
+
+        
         <ul>
           <li>Foundation – 10 min (6 wrong = auto fail)</li>
           <li>Intermediate – 8 min</li>
@@ -106,9 +160,10 @@ export default function TestEngine() {
 
  if (stage === STAGE.L1)
   return (
-    <Layer1
-      timeLeft={timeLeft}
-      onFinish={(data) => {
+   <Layer1
+  questions={questions.foundation || []}   // 🔥 ADD THIS
+  timeLeft={timeLeft}
+  onFinish={(data) => {
         console.log("🔥 Layer1 Data:", data);
 
         setFinalData(prev => ({
@@ -130,24 +185,25 @@ export default function TestEngine() {
 
   if (stage === STAGE.L2)
     return (
-      <Layer2
-        timeLeft={timeLeft}
-     onFinish={(data) => {
-  console.log("Layer2 finished:", data);
+     <Layer2
+  questions={questions.intermediate || []}   // 🔥 ADD THIS
+  timeLeft={timeLeft}
+  onFinish={(data) => {
+    console.log("Layer2 finished:", data);
 
-  setFinalData(prev => ({
-    ...prev,
-    layer2: data
-  }));
+    setFinalData(prev => ({
+      ...prev,
+      layer2: data
+    }));
 
-  setStage(STAGE.BREAK2);
-  setTimeLeft(3 * 60);
-}}
-        onFail={() => {
-          alert("Good effort 👍 Practice more and try again");
-          navigate("/dashboard");
-        }}
-      />
+    setStage(STAGE.BREAK2);
+    setTimeLeft(3 * 60);
+  }}
+  onFail={() => {
+    alert("Good effort 👍 Practice more and try again");
+    navigate("/dashboard");
+  }}
+/>
     );
 
   if (stage === STAGE.BREAK2)
@@ -161,27 +217,38 @@ export default function TestEngine() {
 if (stage === STAGE.PRACTICAL)
   return (
     <PurchaseSimulation
-      onFinish={async (data) => {
+  partAQuestions={questions.partA || []}   // 🔥 ADD THIS
+  partBQuestions={questions.partB || []}   // 🔥 ADD THIS
 
-        console.log("🔥 PRACTICAL DATA:", data);
+  onFinish={async (data) => {
 
-        const fullData = {
-          ...finalData,
-          partA: data.partA,
-          partB: data.partB,
-          createdAt: Date.now(),
-          testId: "TA-" + Date.now()
-        };
+    console.log("🔥 PRACTICAL DATA:", data);
 
-        console.log("🔥 FINAL DATA:", fullData);
+    const fullData = {
+      ...finalData,
+      partA: data.partA,
+      partB: data.partB,
+      createdAt: Date.now(),
+      testId: "TA-" + Date.now()
+    };
 
-        await saveAttempt(fullData);
+    console.log("🔥 FINAL DATA:", fullData);
 
-        console.log("🔥 FULL TEST SAVED");
+    console.log("🔥 FULL TEST SAVED");
 
-        setStage(STAGE.DONE);
-      }}
-    />
+   
+const result = evaluateAttempt({
+  answers: {
+    ...fullData.partA,
+    ...fullData.partB
+  },
+  behaviour: {},
+  questions: []
+});
+
+    navigate("/scorecard", { state: result });
+  }}
+/>
   );
 
   return (

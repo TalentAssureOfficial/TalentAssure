@@ -1,6 +1,13 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 
 export default function TestRules() {
+
+   const { state } = useLocation();        // 🔥 YAHAN
+  const navigate = useNavigate();         // 🔥 YAHAN
+
+  const role = state?.role;               // 🔥 YAHAN
+  console.log("🔥 RULE PAGE ROLE:", role);
   return (
     <div style={container}>
       <div style={header}>
@@ -18,11 +25,12 @@ export default function TestRules() {
           <li>📜 Result & certificate after completion</li>
         </ul>
 
-       <Link to="/test">
- <button style={startBtn}>
-            Start Skill Test
-          </button>
-        </Link>
+      <button
+  style={startBtn}
+  onClick={() => navigate("/test", { state: { role } })}
+>
+  Start Skill Test
+</button>
       </div>
     </div>
   );

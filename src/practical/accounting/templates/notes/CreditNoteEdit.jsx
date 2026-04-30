@@ -33,12 +33,12 @@ export default function CreditNoteEdit({ data, onChange }) {
   );
 
   useEffect(() => {
-    onChange({
-      header,
-      rows,
-      total,
-      reason
-    });
+   onChange({
+  header: header || {},
+  rows: rows || [],
+  total: total || 0,
+  reason: reason || ""
+});
   }, [header, rows, reason]);
 
   return (
@@ -51,7 +51,7 @@ export default function CreditNoteEdit({ data, onChange }) {
         <div>
           <b>Credit Note No:</b>
           <input
-            value={header.noteNo}
+           value={header.noteNo || ""}
             onChange={(e) =>
               setHeader({ ...header, noteNo: e.target.value })
             }
@@ -62,7 +62,7 @@ export default function CreditNoteEdit({ data, onChange }) {
           <b>Date:</b>
           <input
             type="date"
-            value={header.date}
+           value={header.date || ""}
             onChange={(e) =>
               setHeader({ ...header, date: e.target.value })
             }
@@ -73,7 +73,7 @@ export default function CreditNoteEdit({ data, onChange }) {
       <div className="row">
         <b>Customer:</b>
         <input
-          value={header.customer}
+        value={header.customer || ""}
           onChange={(e) =>
             setHeader({ ...header, customer: e.target.value })
           }
@@ -94,7 +94,7 @@ export default function CreditNoteEdit({ data, onChange }) {
             <tr key={i}>
               <td>
                 <input
-                  value={r.particulars}
+                  value={r.particulars || ""}
                   onChange={(e) =>
                     handleRowChange(i, "particulars", e.target.value)
                   }
@@ -104,7 +104,7 @@ export default function CreditNoteEdit({ data, onChange }) {
               <td>
                 <input
                   type="number"
-                  value={r.amount}
+                  value={r.amount || ""}
                   onChange={(e) =>
                     handleRowChange(i, "amount", e.target.value)
                   }
@@ -128,7 +128,7 @@ export default function CreditNoteEdit({ data, onChange }) {
       <div className="row">
         <b>Reason:</b>
         <textarea
-          value={reason}
+          value={reason || ""}
           onChange={(e) => setReason(e.target.value)}
         />
       </div>

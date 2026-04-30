@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";   // ✅ YE LINE MISSING THI
+import { Link } from "react-router-dom";
 import "../styles/JobCards.css";
 
 export default function TestTypes() {
@@ -7,11 +7,11 @@ export default function TestTypes() {
       <h1 className="jobs-title">Choose Your Test</h1>
 
       <div className="jobs-grid">
+
         <div className="job-card">
           <h2>Accounts Executive</h2>
           <p>Tally • GST • Accounting • Excel</p>
-          <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
- 
+          <Link to="/test-rules" state={{ role: "ACCOUNTANT" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
@@ -19,8 +19,7 @@ export default function TestTypes() {
         <div className="job-card">
           <h2>Junior Accountant</h2>
           <p>Tally • Journal Entries • GST Basics</p>
-        <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
-
+          <Link to="/test-rules" state={{ role: " Junior_ACCOUNTANT" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
@@ -28,8 +27,7 @@ export default function TestTypes() {
         <div className="job-card">
           <h2>MIS Executive</h2>
           <p>Advanced Excel • Reports • Data Handling</p>
-         <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
-
+          <Link to="/test-rules" state={{ role: "MIS_EXECUTIVE" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
@@ -37,8 +35,7 @@ export default function TestTypes() {
         <div className="job-card">
           <h2>Billing Executive</h2>
           <p>Invoicing • GST Billing • Tally</p>
-          <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
-
+          <Link to="/test-rules" state={{ role: "BILLING_EXECUTIVE" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
@@ -46,8 +43,7 @@ export default function TestTypes() {
         <div className="job-card">
           <h2>Accounts & MIS Executive</h2>
           <p>Tally • Excel • MIS Reports</p>
-          <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
-
+          <Link to="/test-rules" state={{ role: "ACCOUNTANT'_MIS Executive" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
@@ -55,11 +51,11 @@ export default function TestTypes() {
         <div className="job-card">
           <h2>Office Executive</h2>
           <p>MS Office • Email • Documentation</p>
-          <Link to="/test-rules" state={{ job: "Accounts Executive" }}>
-
+          <Link to="/test-rules" state={{ role: "office_EXECUTIVE" }}>
             <button className="start-btn">Start Skill Test</button>
           </Link>
         </div>
+
       </div>
     </div>
   );

@@ -75,7 +75,7 @@ const PART_B_TOTAL_TIME = 20 * 60;
 /* =======================
    🧠 MAIN ENGINE
 ======================= */
-export default function PurchaseSimulation({ onFinish }) {
+export default function PurchaseSimulation({ partAQuestions, partBQuestions, onFinish }) {
   const navigate = useNavigate();
   const [phase, setPhase] = useState("A");
   const [index, setIndex] = useState(0);
@@ -91,21 +91,9 @@ export default function PurchaseSimulation({ onFinish }) {
 const [purchaseData, setPurchaseData] = useState(EMPTY_PURCHASE);
 const [viewMode, setViewMode] = useState(false);
 
-  // 🔥 OPTIONS TEXT (ADD THIS)
-const QUESTIONS = [
-  {
-    image: "https://placehold.co/300x200?text=GST+Error",
-    options: ["GST mistake", "Wrong rate", "Wrong qty", "Missing tax"]
-  },
-  {
-    image: "https://placehold.co/300x200?text=Total+Mismatch",
-    options: ["Total mismatch", "Wrong discount", "GST error", "Wrong entry"]
-  },
-  {
-    image: "https://placehold.co/300x200?text=Wrong+Entry",
-    options: ["Wrong entry", "Duplicate entry", "Missing item", "Wrong GST"]
-  }
-];
+  // 🔥 OPTIONS TEXT (ADD THIS)F
+const QUESTIONS = partAQuestions || [];
+
 
 
   const [showSaved, setShowSaved] = useState(false);
@@ -133,14 +121,18 @@ const QUESTIONS = [
 /* =======================
    🔄 RESTORE SESSION
 ======================= */
+// 🔥 SESSION RESET (VERY IMPORTANT)
+useEffect(() => {
+  localStorage.removeItem("TA_ACTIVE_SESSION");
+}, []);
 useEffect(() => {
   const saved = localStorage.getItem(LS_KEY);
   if (!saved) return;
 
   const parsed = JSON.parse(saved);
 
- setPhase(parsed.phase || "A");
-setIndex(parsed.index || 0);
+ setPhase("A");
+setIndex(0);
 setAnswers(parsed.answers || {});
 setPurchaseData(parsed.purchaseData || EMPTY_PURCHASE);
 
@@ -254,8 +246,7 @@ useEffect(() => {
   // 🔴 PART A
   if (phase === "A") {
     if (
-      index + 1 >= PART_A_TOTAL_QUESTIONS ||
-      partATimeLeft === 0
+      (index + 1 >= PART_A_TOTAL_QUESTIONS)
     ) {
       setPhase("B");
       setIndex(0);
@@ -271,11 +262,10 @@ useEffect(() => {
   // 🔴 PART B (👉 YAHI ADD KARNA THA)
   if (phase === "B") {
 
-    if (index + 1 >= 4) {
-      // 🔥 Part B complete
-      handleFinalSubmit();
-      return;
-    }
+    if (index >= partBQuestions.length - 1) {
+  setShowSubmitConfirm(true);   // 🔥 popup
+  return;
+}
 
     setIndex((i) => i + 1);
     setTimeLeft(PER_QUESTION_TIME);
@@ -288,14 +278,15 @@ useEffect(() => {
   ======================= */
   const saveAnswer = () => {
     // 🔴 Correction mandatory
-    if (phase === "A" && selectedOption === null) {
-  alert("Option select karo");
+   if (phase === "A" && !selectedOption) {
+  alert("YES ya NO select karo");
   return;
 }
-    if (phase === "A" && !reason.trim()) {
-      alert("Image/document me jo galti hai aur uska correction likhna zaroori hai");
-      return;
-    }
+
+if (phase === "A" && selectedOption === "YES" && !reason.trim()) {
+  alert("Correction likhna compulsory hai");
+  return;
+}
 // 🔴 PART B VALIDATION
 if (phase === "B") {
   if (!docType) {
@@ -314,27 +305,25 @@ if (phase === "B") {
     ? {
         type: "OBSERVATION",   // 🔥 NEW
         selectedOption,
-       selectedText: QUESTIONS[index % QUESTIONS.length].options[selectedOption],
-question: `Observation Question ${index + 1}`,
+      selectedText: selectedOption,
+question: QUESTIONS[index]?.question || "",
         reason,
         ts: Date.now(),
       }
     : {
-        type: "PRACTICAL",     // 🔥 NEW
-        docType,
-        data: purchaseData,
+       type: "PRACTICAL",
+docType,
+purchaseData: purchaseData,   // 🔥 fixed
+expected: partBQuestions[index]?.expected || {}, // 🔥 ADD THIS
         question: `Practical ${docType}`,
         ts: Date.now(),
       },
 }));
 
 
-    setBehaviourLog((p) => ({
-      ...p,
-      correctionCount: p.correctionCount + 1,
-    }));
-setBehaviourLog((p) => ({
+   setBehaviourLog((p) => ({
   ...p,
+  correctionCount: p.correctionCount + 1,
   editCount: p.editCount + 1,
 }));
 
@@ -386,6 +375,15 @@ if (isSubmitted) {
   /* =======================
      UI
   ======================= */
+ 
+ // 🔥 PART A SAFETY GUARD (यहीं paste करना है)
+if (phase === "A" && (!QUESTIONS.length || !QUESTIONS[index])) {
+  return <div>Loading Part A...</div>;
+}
+ // 🔥 PART B SAFETY GUARD (ADD THIS)
+if (phase === "B" && (!partBQuestions || !partBQuestions[index])) {
+  return <div>Loading Part B...</div>;
+}
   return (
     <div className="sim-root">
 
@@ -415,41 +413,73 @@ if (isSubmitted) {
       <div className="sim-body">
         <div className="left">
           <h3>Question {index + 1}</h3>
-
+         <p style={{ marginTop: "10px", fontSize: "16px" }}>
+  {phase === "A"
+    ? (QUESTIONS[index]?.question || "Is there any mistake in this document?")
+    : (partBQuestions[index]?.question 
+  || partBQuestions[index]?.task 
+  || "Complete the document properly")}
+</p>
           {phase === "A" && (
             <>
               <div className="reason-label">Select Option</div>
+<div
+  className={`option-row ${selectedOption === "YES" ? "selected" : ""}`}
+  onClick={() => setSelectedOption("YES")}
+>
+  YES (Mistake Exists)
+</div>
 
-             {[0, 1, 2, 3].map((i) => (
-  <div
-    key={i}
-    className={`option-row ${selectedOption === i ? "selected" : ""}`}
-    onClick={() => setSelectedOption(i)}
-  >
-    {QUESTIONS[index % QUESTIONS.length].options[i]}
-  </div>
-))}
 
-              {selectedOption !== null && (
-                <>
-                  <div className="reason-label">
-                    Observation & Correction (Mandatory)
-                  </div>
 
-                  <textarea
-                    className="reason-box"
-                    placeholder="Image/document me kya galat hai aur sahi kya hona chahiye?"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
+{/* NO OPTION */}
+<div
+  className={`option-row ${selectedOption === "NO" ? "selected" : ""}`}
+  onClick={() => {
+    setSelectedOption("NO");
 
-                  <button className="save-btn" onClick={saveAnswer}>
-                    Save & Next
-                  </button>
-                </>
-              )}
-            </>
-          )}
+    // 🔥 save answer
+    setAnswers(prev => ({
+      ...prev,
+      [`${phase}-${index}`]: {
+        type: "OBSERVATION",
+        selectedOption: "NO",
+        selectedText: "NO",
+        question: QUESTIONS[index]?.question || "",
+        reason: "",
+        ts: Date.now(),
+      },
+    }));
+
+    moveNext(); // 🔥 direct next
+  }}
+>
+  NO (No Mistake)
+</div>
+
+{/* ONLY YES → reason box */}
+{selectedOption === "YES" && (
+  <>
+    <div className="reason-label">
+      Observation & Correction (Mandatory)
+    </div>
+
+    <textarea
+      className="reason-box"
+      placeholder="Kya galat hai aur sahi kya hona chahiye?"
+      value={reason}
+      onChange={(e) => setReason(e.target.value)}
+    />
+
+    <button className="save-btn" onClick={saveAnswer}>
+      Save & Next
+    </button>
+  </>
+)}
+
+             
+       </>
+)}   
 
        {phase === "B" && (
   <>
@@ -522,16 +552,27 @@ if (isSubmitted) {
 
                <div className="right">
 
-          {phase === "A" ? (
-            <div className="image-box">
-              <img
-  src={QUESTIONS[index % QUESTIONS.length].image}
-  alt="mismatch"
-  style={{ width: "100%", border: "1px solid #ccc" }}
-/>
-              <p>Image me jo galti hai identify karo</p>
-            </div>
-          ) : (
+         {phase === "A" ? (
+  <div className="document-box">
+
+    <h4>📄 Document</h4>
+
+    <pre style={{
+      background:"#111",
+      padding:"15px",
+      borderRadius:"8px",
+      color:"#0f0",
+      fontSize:"12px"
+    }}>
+      {JSON.stringify(QUESTIONS[index]?.document, null, 2)}
+    </pre>
+
+    <p style={{marginTop:"10px"}}>
+      Identify the mistake in this document
+    </p>
+
+  </div>
+) : (
             <>
             {docType === "purchase" && (
   <>

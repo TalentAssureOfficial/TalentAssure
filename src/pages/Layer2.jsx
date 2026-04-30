@@ -1,13 +1,9 @@
 import { useState, useEffect } from "react";
 import "../styles/TestEngine.css";
 
-const QUESTIONS = new Array(10).fill(0).map((_, i) => ({
-  questionText: `Intermediate Job Knowledge Question ${i + 1}`,
-  options: ["Option A", "Option B", "Option C", "Option D"],
-  correctAnswer: 0
-}));
+export default function Layer2({ questions, timeLeft, onFinish, onFail }) {
 
-export default function Layer2({ timeLeft, onFinish, onFail }) {
+  const QUESTIONS = questions || [];
 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
@@ -20,17 +16,13 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
 
   const LS_KEY = "TA_LAYER2_STATE";
 
-  /* =======================
-     💾 SAVE SESSION
-  ======================= */
+  // 💾 SAVE
   useEffect(() => {
     const payload = { index, selected, reason, answers };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
   }, [index, selected, reason, answers]);
 
-  /* =======================
-     🔄 RESTORE SESSION
-  ======================= */
+  // 🔄 RESTORE
   useEffect(() => {
     const saved = localStorage.getItem(LS_KEY);
     if (!saved) return;
@@ -42,15 +34,19 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
     setAnswers(data.answers || {});
   }, []);
 
-  /* =======================
-      SAVE ANSWER
-  ======================= */
-  const saveAnswer = () => {
-    if (selected === null) {
-      alert("Option select karo");
-      return;
-    }
+  // 🚨 HARD GUARD (IMPORTANT)
+  if (!QUESTIONS.length) {
+    return <div style={{color:"white"}}>No questions found</div>;
+  }
 
+  const currentQ = QUESTIONS[index];
+
+  if (!currentQ) {
+    return <div style={{color:"white"}}>Loading question...</div>;
+  }
+
+  // 💾 SAVE ANSWER
+  const saveAnswer = () => {
     if (!reason.trim()) {
       alert("Reason likhna compulsory hai");
       return;
@@ -60,8 +56,8 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
       ...prev,
       [index]: {
         selectedOption: selected,
-        selectedText: QUESTIONS[index].options[selected],
-        question: QUESTIONS[index].questionText,
+        selectedText: currentQ.options?.[selected] || "",
+        question: currentQ.question,
         reason: reason.trim()
       }
     }));
@@ -69,9 +65,7 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
     setSaved(true);
   };
 
-  /* =======================
-        PREVIOUS
-  ======================= */
+  // ⬅ PREV
   const goPrev = () => {
     if (index === 0) return;
 
@@ -90,9 +84,7 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
     }
   };
 
-  /* =======================
-          NEXT
-  ======================= */
+  // ➡ NEXT
   const goNext = () => {
 
     if (!saved) {
@@ -100,24 +92,11 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
       return;
     }
 
-    // last question
-   if (index + 1 === QUESTIONS.length) {
+    // LAST
+    if (index + 1 === QUESTIONS.length) {
 
-  if (reasonCount >= 6) {
-
-    const finalAnswers = {
-      ...answers,
-      [index]: {
-        selectedOption: selected,
-        selectedText: QUESTIONS[index].options[selected],
-        question: QUESTIONS[index].questionText,
-        reason: reason.trim()
-      }
-    };
-
-    localStorage.removeItem("TA_LAYER2_STATE");
-
-    onFinish(finalAnswers); // 🔥 FIXED
+      if (reasonCount >= 6) {
+        onFinish(answers);
       } else {
         alert("Minimum 6 questions me reason likhna compulsory hai");
         onFail();
@@ -159,9 +138,9 @@ export default function Layer2({ timeLeft, onFinish, onFail }) {
         {/* QUESTION */}
         <div className="ta-question-card">
 
-          <h3>{QUESTIONS[index].questionText}</h3>
+          <h3>{currentQ.question}</h3>
 
-          {QUESTIONS[index].options.map((op, i) => (
+          {currentQ.options?.map((op, i) => (
             <div
               key={i}
               className={`ta-option ${selected === i ? "selected" : ""}`}
