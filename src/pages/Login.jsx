@@ -47,7 +47,7 @@ export default function Login() {
         <input
           type="email"
           placeholder="Email"
-          value={email}
+      value={email || ""}
           onChange={(e) => setEmail(e.target.value)}
         />
 
@@ -55,7 +55,7 @@ export default function Login() {
           <input
             type={showPassword ? "text" : "password"}
             placeholder="Password"
-            value={password}
+            value={password || ""}
             onChange={(e) => setPassword(e.target.value)}
           />
           <span onClick={() => setShowPassword(!showPassword)}>

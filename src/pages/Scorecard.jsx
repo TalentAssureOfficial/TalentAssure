@@ -14,18 +14,24 @@ export default function Scorecard() {
         ✔ {state.status}
       </h3>
 
-      <h2>Score: {state.score} / 100</h2>
-
+   <h2>Score: {(state?.finalScore ?? 0)} / 100</h2>
+{/* 🔥 ERROR ANALYSIS */}
+<h3>Error Analysis</h3>
+<ul>
+  {state.errors?.map((e, i) => (
+    <li key={i}>{e}</li>
+  ))}
+</ul>
       {/* PERFORMANCE */}
       <div style={{ marginTop: "20px" }}>
-        <p>Accuracy: {state.accuracy}%</p>
-        <progress value={state.accuracy} max="100" />
+        <p>Accuracy: {state?.accuracy || 0}%</p>
+        <progress value={state?.accuracy || 0} max="100" />
 
-        <p>Logic: {state.logic}%</p>
-        <progress value={state.logic} max="100" />
+        <p>Logic: {state?.logic || 0}%</p>
+        <progress value={state?.logic || 0} max="100" />
 
-        <p>Confidence: {state.confidence}%</p>
-        <progress value={state.confidence} max="100" />
+        <p>Confidence: {state?.confidence || 0}%</p>
+        <progress value={state?.confidence || 0} max="100" />
       </div>
 
       {/* PRACTICAL */}
@@ -41,5 +47,7 @@ export default function Scorecard() {
       </div>
 
     </div>
+    
   );
+  
 }

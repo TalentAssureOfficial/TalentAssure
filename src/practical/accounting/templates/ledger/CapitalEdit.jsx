@@ -55,10 +55,10 @@ export default function CapitalEdit({ data, onChange }) {
         <tbody>
           {rows.map((r,i)=>(
             <tr key={i}>
-              <td><input value={r.date} onChange={e=>handleChange(i,"date",e.target.value)} /></td>
-              <td><input value={r.particulars} onChange={e=>handleChange(i,"particulars",e.target.value)} /></td>
-              <td><input type="number" value={r.debit} onChange={e=>handleChange(i,"debit",e.target.value)} /></td>
-              <td><input type="number" value={r.credit} onChange={e=>handleChange(i,"credit",e.target.value)} /></td>
+              <td><input value={r.date  || ""} onChange={e=>handleChange(i,"date",e.target.value)} /></td>
+              <td><input value={r.particulars  || ""} onChange={e=>handleChange(i,"particulars",e.target.value)} /></td>
+              <td><input type="number" value={r.debit || ""} onChange={e=>handleChange(i,"debit",e.target.value)} /></td>
+              <td><input type="number" value={r.credit || ""} onChange={e=>handleChange(i,"credit",e.target.value)} /></td>
             </tr>
           ))}
 

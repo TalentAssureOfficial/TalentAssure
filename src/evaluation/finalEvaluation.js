@@ -7,11 +7,11 @@ export function calculateFinalEvaluation({
   errors
 }) {
   const finalScore =
-    accuracy * 0.3 +
-    logic * 0.25 +
-    compliance * 0.15 +
-    practical * 0.2 +
-    confidence * 0.1;
+  accuracy * 0.25 +
+  logic * 0.15 +
+  compliance * 0.1 +
+  practical * 0.4 +   // 🔥 MAIN WEIGHT
+  confidence * 0.1;
 
   let status = "";
   let recommendation = "";

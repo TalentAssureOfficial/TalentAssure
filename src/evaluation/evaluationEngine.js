@@ -1,9 +1,10 @@
 
 import { calculateFinalEvaluation } from "./finalEvaluation";
-import { evaluatePracticalSkills } from "../utils/practicalEngine";
+import { evaluatePracticalSkills,  validateDocument } from "../utils/practicalEngine";
 import { calculateAccuracy } from "./documentRules/accuracyEngine";
 import { calculateLogic } from "./documentRules/logicEngine";
 import { calculateCompliance } from "./documentRules/complianceEngine";
+
 
 
 export function evaluateAttempt({ answers, behaviour, questions }) {
@@ -62,11 +63,11 @@ if (ans.type === "OBSERVATION") {
   const correctError = (ans.correctError || "").toLowerCase();
   const userReason = (ans.reason || "").toLowerCase();
 
-  if (ans.selectedOption === "YES") {
-    if (userReason.includes(correctError)) {
-      partA_score++;
-    }
-  }
+if (ans.selectedOption === "YES" && ans.reason) {
+  partA_score++;
+} else {
+  partA_score -= 0.5;
+}
 
   if (ans.selectedOption === "NO") {
     if (!correctError) {
@@ -79,13 +80,27 @@ if (ans.type === "OBSERVATION") {
 let partA_accuracy = partA_total
   ? Math.round((partA_score / partA_total) * 100)
   : 0;
+
+  // 🔥 PRACTICAL MUST CHECK
+const practicalAttempted = Object.values(answers || {}).filter(a => a && a.purchaseData).length;
+
+if (practicalAttempted === 0) {
+  return {
+    finalScore: 0,
+    accuracy: 0,
+    logic: 0,
+    confidence: 0,
+    status: "FAILED (No Practical Attempt)"
+  };
+}
   /* ===========================
      📄 DOCUMENT SCORING
   ============================ */
 
   const documentGroups = {};
 
-  Object.values(answers).forEach(ans => {
+ Object.values(answers || {}).forEach(ans => {
+  if (!ans) return;
     if (ans.purchaseData && ans.docType) {
       if (!documentGroups[ans.docType]) {
         documentGroups[ans.docType] = [];
@@ -119,7 +134,11 @@ let partA_accuracy = partA_total
 
   // 👉 overall accuracy (simple)
 const accuracy = Math.round(
-  (knowledgeScore + partA_accuracy) / 2
+  (knowledgeScore * 0.4) +
+  (partA_accuracy * 0.3) +
+  (documentScores.length > 0
+    ? documentScores.reduce((s, d) => s + d.average.accuracy, 0) / documentScores.length
+    : 0) * 0.3
 );
 
   // 👉 overall logic
@@ -131,14 +150,12 @@ const compliance =
         documentScores.length
       )
     : 0;
-  const logic =
-
-    documentScores.length > 0
-      ? Math.round(
-          documentScores.reduce((s, d) => s + d.average.logic, 0) /
-            documentScores.length
-        )
-      :knowledgeScore;
+ const logic = Math.round(
+  (partA_accuracy * 0.6) +
+  ((documentScores.length > 0
+    ? documentScores.reduce((s, d) => s + d.average.logic, 0) / documentScores.length
+    : 0) * 0.4)
+);
 
   /* ===========================
      ⚠ RISK
@@ -162,36 +179,18 @@ const compliance =
      💡 CONFIDENCE
   ============================ */
 
-  let confidence =
-    100 -
-    (behaviour?.correctionCount || 0) * 2 -
-    (behaviour?.editCount || 0) * 1;
 
-  if (confidence < 0) confidence = 0;
 
   /* ===========================
      🎯 FINAL RANK SCORE
   ============================ */
 
-  const rankScore =
-    accuracy * 0.4 +
-    logic * 0.2 +
-    behaviourScore * 0.25 +
-    confidence * 0.15;
+  
 
   /* ===========================
      🎯 DECISION
   ============================ */
 
-  let decision = "REJECT";
-
-  if (behaviourScore < 40) {
-    decision = "REJECT (Integrity Issue)";
-  } else if (rankScore > 80) {
-    decision = "HIRE";
-  } else if (rankScore > 60) {
-    decision = "CONSIDER";
-  }
 
   /* ===========================
      💡 INSIGHTS
@@ -210,7 +209,35 @@ const compliance =
      📦 FINAL RETURN
   ============================ */
 // 👉 Practical data bana rahe
-const practicalResponses =Object.values(answers).filter(a => a && a.purchaseData);
+// 👉 Practical data bana rahe
+let allErrors = [];
+
+const practicalResponses = Object.values(answers || {})
+  .filter(a => a && a.purchaseData)
+  .map(a => {
+    const result = validateDocument(a.docType, a.purchaseData, a.expected);
+
+    // 🔥 collect errors
+    if (result.errors?.length) {
+      allErrors.push(...result.errors);
+    }
+
+    return {
+      correct: result.correct,
+      topic: a.docType || "Ledger"
+    };
+  });
+
+// 🔥 EMPTY PRACTICAL CHECK
+if (practicalResponses.length === 0) {
+  return {
+    finalScore: 0,
+    accuracy: 0,
+    logic: 0,
+    confidence: 0,
+    status: "FAILED (No Practical Data)"
+  };
+}
 
 
 
@@ -219,6 +246,39 @@ const practicalResponses =Object.values(answers).filter(a => a && a.purchaseData
 
 // 👉 practical score nikal rahe
 const practicalData = evaluatePracticalSkills(practicalResponses);
+// 🔥 CONFIDENCE (correct placement)
+const confidence = Math.round(
+  (practicalData.practicalScore + partA_accuracy) / 2
+);
+const safeConfidence = confidence < 0 ? 0 : confidence;
+
+// 🔥 FINAL rankScore (correct place)
+const rankScore =
+  accuracy * 0.4 +
+  logic * 0.2 +
+  behaviourScore * 0.25 +
+  safeConfidence * 0.15;
+
+// 🔥 DECISION (correct place)
+let decision = "REJECT";
+
+if (behaviourScore < 40) {
+  decision = "REJECT (Integrity Issue)";
+} else if (rankScore > 80) {
+  decision = "HIRE";
+} else if (rankScore > 60) {
+  decision = "CONSIDER";
+}
+// 🔥 PRACTICAL FAIL CHECK
+if (practicalData.practicalScore < 40) {
+  return {
+    finalScore: 30,
+    accuracy: 0,
+    logic: 0,
+    confidence: 0,
+    status: "FAILED (Weak Practical)"
+  };
+}
 
 // 👉 final evaluation nikal rahe
 const finalResult = calculateFinalEvaluation({
@@ -227,9 +287,9 @@ const finalResult = calculateFinalEvaluation({
 compliance,
   practical: practicalData.practicalScore,
   confidence,
-  errors: practicalData.errors
+errors: allErrors
 });
-console.log(finalResult);
+
   return {
    
   accuracy,
@@ -239,9 +299,10 @@ console.log(finalResult);
   decision,
   risk,
   stability,
-  confidence,
+  confidence: safeConfidence,
   insights,
   mistakes: [],
+    errors: allErrors,
 
   // 🔥 NEW ADD
   finalScore: finalResult.finalScore,

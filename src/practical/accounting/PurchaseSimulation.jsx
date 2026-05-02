@@ -414,6 +414,22 @@ if (phase === "B" && (!partBQuestions || !partBQuestions[index])) {
         <div className="left">
           <h3>Question {index + 1}</h3>
          <p style={{ marginTop: "10px", fontSize: "16px" }}>
+          {/* 🔥 EXPECTED DATA SHOW */}
+{phase === "B" && partBQuestions[index]?.expected && (
+  <div style={{
+    background: "#111",
+    padding: "10px",
+    marginTop: "10px",
+    borderRadius: "6px",
+    color: "#0f0",
+    fontSize: "12px"
+  }}>
+    <b>Expected Data:</b>
+    <pre>
+      {JSON.stringify(partBQuestions[index].expected, null, 2)}
+    </pre>
+  </div>
+)}
   {phase === "A"
     ? (QUESTIONS[index]?.question || "Is there any mistake in this document?")
     : (partBQuestions[index]?.question 
@@ -483,8 +499,8 @@ if (phase === "B" && (!partBQuestions || !partBQuestions[index])) {
 
        {phase === "B" && (
   <>
-  <div className="reason-label">
-  Select document and complete it properly
+ <div className="reason-label">
+  Choose document type and fill based on expected data
 </div>
     <select
       className="dropdown"
